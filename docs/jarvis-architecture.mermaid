@@ -1,0 +1,71 @@
+---
+title: Jarvis Autonomous Circuitous Development Workflow
+---
+flowchart TD
+    INTENT([🎯 Development Intent])
+
+    subgraph Computer["Perplexity Computer — The Architect"]
+        RESEARCH[1. Research Phase\nGather repo + workspace context]
+        SPEC_GEN[2. Spec Generation\nWrite structured spec to Notion]
+        LINEAR_ISSUE[3. Linear Issue Creation\nCreate issue & back-link spec]
+        LOOP_CLOSURE[8. Loop Closure\nRead handoff, decide next action]
+    end
+
+    subgraph Notion["Notion — The State Machine"]
+        ACTIVE_SPECS[(Jarvis: Active Specs DB)]
+        AGENT_HANDOFF[(Jarvis: Agent Handoff DB)]
+        DEV_LOG[(Jarvis: Development Log DB)]
+    end
+
+    subgraph Agents["Notion Custom Agents — The QA Team"]
+        VALIDATOR[5. Spec Validator Agent\nTemplate + quality checks]
+        COMPILER[6. Status Compiler Agent\nPoll Linear every 2h]
+        COMPOSER[7. Handoff Composer Agent\nClose the loop]
+    end
+
+    subgraph Execution["Execution Layer"]
+        LINEAR[Linear Issue\nExecution tracking]
+        COPILOT[4. GitHub Copilot\nCode generation + PR]
+        GITHUB[(repo-skeletor\nTarget Repo)]
+    end
+
+    %% Main flow
+    INTENT --> RESEARCH
+    RESEARCH -->|Research synthesis| SPEC_GEN
+    SPEC_GEN -->|"⚠️ HIGH RISK: template compliance"| ACTIVE_SPECS
+    ACTIVE_SPECS --> LINEAR_ISSUE
+    LINEAR_ISSUE --> LINEAR
+    LINEAR -->|"GitHub bi-directional sync"| COPILOT
+    COPILOT --> GITHUB
+
+    %% Agent triggers
+    ACTIVE_SPECS -->|"DB event: page created"| VALIDATOR
+    VALIDATOR -->|"Approved / Draft"| ACTIVE_SPECS
+    VALIDATOR -->|"Validation log"| DEV_LOG
+    COMPILER -->|"Scheduled: every 2h"| LINEAR
+    COMPILER -->|"State sync"| ACTIVE_SPECS
+    COMPILER -->|"Status update"| DEV_LOG
+    ACTIVE_SPECS -->|"DB event: Implemented / Failed"| COMPOSER
+    COMPOSER -->|"⚠️ HIGH RISK: handoff composition"| AGENT_HANDOFF
+    COMPOSER -->|"Cycle summary"| DEV_LOG
+
+    %% Loop closure
+    AGENT_HANDOFF -->|"Next cycle intake"| LOOP_CLOSURE
+    LOOP_CLOSURE --> INTENT
+
+    %% mem0 cross-session memory
+    RESEARCH -.->|"Store synthesis\njarvis/{repo}/{slug}/{ts}"| MEM0[(mem0\nCross-session Memory)]
+    COMPOSER -.->|"Store cycle summary"| MEM0
+    MEM0 -.->|"Retrieve prior context"| RESEARCH
+
+    %% Styling
+    classDef highRisk fill:#ff6b6b,stroke:#cc0000,color:#fff
+    classDef database fill:#4ecdc4,stroke:#2a9d8f,color:#000
+    classDef agent fill:#a8dadc,stroke:#457b9d,color:#000
+    classDef computer fill:#ffd166,stroke:#ef9a20,color:#000
+    classDef memory fill:#c9b1ff,stroke:#7b2d8b,color:#000
+
+    class ACTIVE_SPECS,AGENT_HANDOFF,DEV_LOG,GITHUB database
+    class VALIDATOR,COMPILER,COMPOSER agent
+    class RESEARCH,SPEC_GEN,LINEAR_ISSUE,LOOP_CLOSURE computer
+    class MEM0 memory
